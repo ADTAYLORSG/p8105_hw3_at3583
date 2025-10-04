@@ -1,8 +1,7 @@
 ---
 title: "p8105_hw3_at3583"
-output: github_document
-author: "Alexandria Taylor,"
+author: "Alexandria D.Taylor,"
 date: October 4, 2025
-
+output: github_document
 ---
 
