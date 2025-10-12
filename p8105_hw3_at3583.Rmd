@@ -54,6 +54,18 @@ aisle_plot <- aisle_summary %>%
   theme_minimal(base_size = 11)
   aisle_plot
 ```
-  
+
+# Top Items in Baking, Dog Food, & Fruit/Vegetable Aisles
+
+```{r}
+top_items <- instacart %>%
+  filter(aisle %in% c("baking ingredients", "dog food care", "packaged vegetables fruits")) %>%
+  count(aisle, product_name, sort = TRUE) %>%
+  group_by(aisle) %>%
+  slice_max(n, n = 3) %>%
+  ungroup()
+
+knitr::kable(top_items, caption = "Top 3 most popular items by aisle")
+```
   
   
