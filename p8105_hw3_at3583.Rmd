@@ -85,3 +85,5 @@ knitr::kable(
   caption = "Mean hour of ordering by product and day of week"
 )
 ```
+Summary: Most purchases came from aisles containing fresh produce and dairy. On average, orders for Pink Lady Apples occur earlier in the day (≈ `r round(mean(as.numeric(apple_coffee[apple_coffee$product_name == "Pink Lady Apples", 2:8]), na.rm = TRUE))`) than Coffee Ice Cream, which is typically purchased later in the evening (≈ `r round(mean(as.numeric(apple_coffee[apple_coffee$product_name == "Coffee Ice Cream", 2:8]), na.rm = TRUE))`).
+
