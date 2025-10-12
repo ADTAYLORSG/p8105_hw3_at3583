@@ -5,3 +5,37 @@ date: October 4, 2025
 output: github_document
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+    echo = TRUE,
+    message = FALSE, 
+    warning = FALSE
+)
+library(tidyverse)
+library(readr)
+library(janitor)
+library(lubridate)
+library(ggplot2)
+```
+# Problem 1
+# load and view datasets
+
+```{r}
+library(p8105.datasets)
+data("instacart")
+
+names(instacart)
+n_obs = nrow(instacart)
+n_vars = ncol(instacart)
+aisle_summary <- instacart %>%
+  count(aisle, sort = TRUE)
+n_aisles <- nrow(aisle_summary)
+```
+
+This dataset has the following characteristics:
+
+- *`r nrow(instacart)`* rows, *`r ncol(instacart)`* columns 
+- Variables: *`r paste(names(instacart), collapse = ", ")`*  
+
+Summary: The instacart dataset contains `r n_obs` across `r n_vars` variables. The key variables include `order_id`, `product_name`,`aisle`, `department`, `order_dow`, and `order_hour_of_day`. There are `r n_aisles` total aisles, with the most ordered aisles being `r paste(head(aisle_summary$aisle, 3), collapse = ", ")`
+
