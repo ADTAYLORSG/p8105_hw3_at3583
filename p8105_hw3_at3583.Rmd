@@ -192,6 +192,7 @@ kable(
   caption = "Average Monthly Rental Price by Borough; Years as Columns"
 )
 ```
+Summary: Overall, rental prices increased in all boroughs between 2015 and 2024, with Manhattan having the highest increase. (≈ `r round(mean(borough_year$mean_rent[borough_year$borough=="Manhattan"]))`) and the Bronx having the lowest increase (≈ `r round(mean(borough_year$mean_rent[borough_year$borough=="Bronx"]))`).
 
 ## Rent Trends
 ```{r plot setup, include=FALSE}
@@ -202,7 +203,7 @@ library(ggplot2); library(patchwork); library(forcats)
 boro_order <- c("Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island")
 ```
 
-```{r trends plot}
+```{r trends spaghetti plot}
 plot_1 <- zillow_df |>
   filter(!is.na(borough)) |>
   mutate(borough = fct_relevel(borough, boro_order)) |>
@@ -213,8 +214,10 @@ plot_1 <- zillow_df |>
        x = "Year", y = "Zillow Rent Index (ZORI)", color = "Borugh") + theme_minimal() + theme(legend.position = "bottom")
 plot_1
 ```
+Rental prices increased overtime in all boroughs, with a visible dip in 2020-2021. This is likely a result of the COVID-19 pandemic. However, even so, Manhattan has the most expensive rental prices on average (`r round(mean(zillow_df$rent_index[zillow_df$borough=="Manhattan"], na.rm=TRUE))`), while Bronx having the least (`r round(mean(zillow_df$rent_index[zillow_df$borough=="Bronx"], na.rm=TRUE))`).
 
-```{r box plot}
+
+```{r mean rent box plot}
 plot_2 <- zillow_df |>
   filter(year == 2023, !is.na(borough)) |>
   group_by(borough, zip) |>
@@ -226,11 +229,29 @@ plot_2 <- zillow_df |>
     theme(legend.position = "none")
   plot_2
 ```
+In 2023, Manhattan and Brooklyn have the highest median rents (`r round(median(rent_2023$`)
 
-```{r combined plots}
+
+```{r combined plots, include=FALSE}
 # combining plots 1 and 2
 combined_plots <- plot_1/plot_2 + plot_layout(heights = c(2, 1))
 ggsave("problem2_combinedplots.png", combined_plots, width = 9, height = 10, dpi = 300)
 combined_plots
 ```
+
+## Violin plot for ZIP level distribution
+```{r rent distribution 2023, message=FALSE, warning=FALSE}
+# prepare data
+rent_2023 <- zillow_df %>%
+  filter(year == 2023, !is.na(borough)) %>%
+  group_by(borough, zip) %>%
+  summarize(mean_rent_2023 = mean(rent_index, na.rm = TRUE), .groups = "drop")
+
+# plot data
+ggplot(rent_2023, aes(x = borough, y = mean_rent_2023, fill = borough)) + geom_violin(trim = FALSE, alpha = 0.8, color = "navy") + geom_boxplot(width = 0.15, outlier.shape = NA, color = "gray30", alpha = 0.3) +
+  labs(title = "Distribution of ZIP-Level Rents in 2023 by Borough",
+       x = "Borough",
+       y = "Average 2023 Rent (ZORI)" +
+         theme_minimal() + theme(legend.position = "none", plot.title = element_text(face = "bold")
+)
 
