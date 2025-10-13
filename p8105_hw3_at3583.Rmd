@@ -27,7 +27,7 @@ data("instacart")
 names(instacart)
 n_obs = nrow(instacart)
 n_vars = ncol(instacart)
-aisle_summary <- instacart %>%
+aisle_summary <- instacart |>
   count(aisle, sort = TRUE)
 n_aisles <- nrow(aisle_summary)
 ```
@@ -41,9 +41,9 @@ Summary: The instacart dataset contains `r n_obs` across `r n_vars` variables. T
 
 # Plot -- Items ordered per aisle
 ```{r}
-aisle_plot <- aisle_summary %>%
-  filter(n > 10000) %>%
-  mutate (aisle = fct_reorder (aisle, n)) %>%
+aisle_plot <- aisle_summary |>
+  filter(n > 10000) |>
+  mutate (aisle = fct_reorder (aisle, n)) |>
   ggplot(aes(x = n, y = aisle)) +
   geom_col(fill = "darkgreen") +
   labs(
@@ -58,11 +58,11 @@ aisle_plot <- aisle_summary %>%
 # Top Items in Baking, Dog Food, & Fruit/Vegetable Aisles
 
 ```{r}
-top_items <- instacart %>%
-  filter(aisle %in% c("baking ingredients", "dog food care", "packaged vegetables fruits")) %>%
-  count(aisle, product_name, sort = TRUE) %>%
-  group_by(aisle) %>%
-  slice_max(n, n = 3) %>%
+top_items <- instacart |>
+  filter(aisle %in% c("baking ingredients", "dog food care", "packaged vegetables fruits")) |>
+  count(aisle, product_name, sort = TRUE) |>
+  group_by(aisle) |>
+  slice_max(n, n = 3) |>
   ungroup()
 
 knitr::kable(top_items, caption = "Top 3 most popular items by aisle")
@@ -70,10 +70,10 @@ knitr::kable(top_items, caption = "Top 3 most popular items by aisle")
 
 # Mean Orders -- Pink Lady Apples & Coffee Ice Cream
 ```{r}
-apple_coffee <- instacart %>%
-  filter(product_name %in% c("Pink Lady Apples", "Coffee Ice Cream")) %>%
-  group_by(product_name, order_dow) %>%
-  summarise(mean_hour = mean(order_hour_of_day), .groups = "drop") %>%
+apple_coffee <- instacart |>
+  filter(product_name %in% c("Pink Lady Apples", "Coffee Ice Cream")) |>
+  group_by(product_name, order_dow) |>
+  summarise(mean_hour = mean(order_hour_of_day), .groups = "drop") |>
   pivot_wider(
     names_from = order_dow,
     values_from = mean_hour
@@ -97,13 +97,13 @@ library(janitor)
 library(stringr)
 
 # import Zillow Rent Index (ZORI) dataset
-zori <- read_csv("data/Zip_zori_uc_sfrcondomfr_sm_month_NYC.csv") %>%
+zori <- read_csv("data/Zip_zori_uc_sfrcondomfr_sm_month_NYC.csv") |>
   clean_names()
 
 # import ZIP code / borough crosswalk dataset & clean
-zip_bor <- read_csv("data/Zip Codes.csv") %>%
-  janitor::clean_names() %>%
-  rename(zip = zip_code) %>%
+zip_bor <- read_csv("data/Zip Codes.csv") |>
+  janitor::clean_names() |>
+  rename(zip = zip_code) |>
   mutate(
     zip = stringr::str_pad(as.character(zip), width = 5, pad = "0"),
     borough = dplyr::case_when(
@@ -120,24 +120,24 @@ zip_bor <- read_csv("data/Zip Codes.csv") %>%
 ```{r pivot_zillow, message=FALSE, warning=FALSE}
 
 # apply pivot_longer() to clean zori/zillow data
-zori_pivot <- zori %>%
-  mutate(zip = str_pad(as.character(region_name), width = 5, pad = "0")) %>%
+zori_pivot <- zori |>
+  mutate(zip = str_pad(as.character(region_name), width = 5, pad = "0")) |>
   pivot_longer(
     cols = matches("^x\\d{4}_\\d{2}_\\d{2}$"),  # columns like x2015_01_31
     names_to = "date_str",
     values_to = "rent_index"
-  ) %>%
+  ) |>
   mutate(
     date  = lubridate::ymd(stringr::str_remove(date_str, "^x")),
     year  = lubridate::year(date),
     month = lubridate::month(date, label = TRUE, abbr = FALSE)
-  ) %>%
+  ) |>
   select(zip, date, year, month, rent_index)
 ```
 
 ```{r merge_zillow, message=FALSE}
 # combine datasets
-zillow_df <- zori_pivot %>%
+zillow_df <- zori_pivot |>
   left_join(zip_bor, by = "zip", relationship = "many-to-many")
 
 # overview summaries
@@ -157,31 +157,31 @@ library(knitr)
 library(forcats)
 
 # borough–year means (drop missing data)
-borough_year <- zillow_df %>% 
-  filter(!is.na(borough)) %>% 
+borough_year <- zillow_df |>
+  filter(!is.na(borough)) |>
   mutate(
     borough = fct_relevel(borough,
       "Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"
     ),
     year = as.integer(year)
-  ) %>% 
-  group_by(borough, year) %>%
-  summarize(mean_rent = mean(rent_index, na.rm = TRUE), .groups = "drop") %>% 
-  mutate(mean_rent = ifelse(is.na(mean_rent), NA_real_, mean_rent)) %>% 
+  ) |>
+  group_by(borough, year) |>
+  summarize(mean_rent = mean(rent_index, na.rm = TRUE), .groups = "drop") |>
+  mutate(mean_rent = ifelse(is.na(mean_rent), NA_real_, mean_rent)) |>
   arrange(borough, year)
 
 # rearrange data output as wide table: rows = boroughs, columns = years
 
 year_cols <- as.character(2015:2024)
 
-borough_year_wide <- borough_year %>%
-  mutate(year = as.character(year)) %>%
-  tidyr::pivot_wider(names_from = year, values_from = mean_rent) %>%
+borough_year_wide <- borough_year |>
+  mutate(year = as.character(year)) |>
+  tidyr::pivot_wider(names_from = year, values_from = mean_rent) |>
   
 # view borough and year column order
 arrange(factor(borough, levels = c(
     "Manhattan","Brooklyn","Queens","Bronx","Staten Island"
-  ))) %>%
+  ))) |>
   dplyr::select(borough, dplyr::any_of(year_cols))
 
 # generate readable table for GitHub
@@ -243,66 +243,55 @@ combined_plots
 -The top panel highlights consistent price increases across all boroughs, with a noticeable dip in 2020–2021.  
 -The bottom panel shows Manhattan and Brooklyn as highest in both median and variability, while the Bronx and Staten Island remain lowest.
 
+
+
 # Problem 3 -- Accelerometers 
-```{r demographic and accelerometer data , message=FALSE, warning=FALSE}
-# --- CLEAN COVARIATES ROBUSTLY (no assumptions about header names) ---
-library(readr)
-library(dplyr)
-library(stringr)
 
-covar_raw <- read_csv("data/covar.csv", col_names = FALSE, show_col_types = FALSE)
+```{r load demographic and accelerometer data, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(janitor)
 
-covar <- covar_raw %>%
-  # your file has 5 columns; give temporary generic names
-  `colnames<-`(c("seqn_raw","sex_raw","age_raw","edu_code_raw","edu_label_raw")) %>%
-  # drop junk/header rows (the ones that say SEQN or are NA)
-  filter(!is.na(seqn_raw), seqn_raw != "SEQN", seqn_raw != "NA") %>%
+# load demographic (covariate) data  
+covar <- read_csv("data/covar.csv", skip = 4, show_col_types = FALSE) |>
+  clean_names() |>
   mutate(
-    seqn = as.character(seqn_raw),
-    # normalize sex codes
-    sex = case_when(
-      str_trim(sex_raw) %in% c("1","1 = male","Male","male") ~ "Male",
-      str_trim(sex_raw) %in% c("2","Female","female")        ~ "Female",
-      TRUE ~ NA_character_
-    ),
-    # age to numeric
-    age = suppressWarnings(as.numeric(age_raw)),
-    # normalize education codes (trim spaces just in case)
-    edu_code_raw = str_trim(as.character(edu_code_raw)),
-    education = case_when(
-      edu_code_raw %in% c("1","1 = Less than high school") ~ "Less than high school",
-      edu_code_raw %in% c("2")                             ~ "High school equivalent",
-      edu_code_raw %in% c("3")                             ~ "More than high school",
-      TRUE ~ NA_character_
+    seqn = as.character(seqn),
+    sex = factor(sex, levels = c(1, 2), labels = c("Male", "Female")),
+    education = factor(
+      education,
+      levels = c(1, 2, 3),
+      labels = c(
+        "Less than high school",
+        "High school equivalent",
+        "More than high school"
+      )
     )
-  ) %>%
-  select(seqn, sex, age, education) %>%
-  filter(!is.na(seqn))
+  )
+
+# load accelerometer data
+accel <- read_csv("data/accel.csv", show_col_types = FALSE) |>
+  clean_names()   # SEQN → seqn
 ```
 
-```{r}
-accel <- read_csv("data/accel.csv") |> clean_names()
-accel_df <- accel %>%
-  tidyr::pivot_longer(
+```{r merge and tidy accelerometer data}
+accel_df <- accel |>
+  pivot_longer(
     cols = starts_with("min"),
     names_to = "minute",
     names_prefix = "min",
     values_to = "mims"
-  ) %>%
+  ) |>
   mutate(
     minute = as.integer(minute),
-    seqn   = as.character(seqn)
-  ) %>%
-  left_join(covar, by = "seqn") %>%
-  filter(age >= 21) %>%
-  tidyr::drop_na(sex, education)
-```
+    seqn = as.character(seqn)
+  ) |>
+  left_join(covar, by = "seqn") |>
+  filter(age >= 21) |>
+  drop_na(sex, education)
 
-```{r}
-sex_edu_tab <- accel_df %>%
+accel_df %>%
   distinct(seqn, sex, education) %>%
   count(education, sex) %>%
-  tidyr::pivot_wider(names_from = sex, values_from = n)
-
-knitr::kable(sex_edu_tab, caption = "Number of Men and Women by Education Category")
+  pivot_wider(names_from = sex, values_from = n) %>%
+  knitr::kable(caption = "Number of Men and Women by Education Category")
 ```
