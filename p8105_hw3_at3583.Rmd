@@ -288,10 +288,17 @@ accel_df <- accel |>
   left_join(covar, by = "seqn") |>
   filter(age >= 21) |>
   drop_na(sex, education)
+```
 
-accel_df %>%
+## Education Summary Table -- Men & Women
+```{r sex_edu_table, message=FALSE, warning=FALSE}
+sex_edu_tab <- accel_df %>%
   distinct(seqn, sex, education) %>%
   count(education, sex) %>%
-  pivot_wider(names_from = sex, values_from = n) %>%
-  knitr::kable(caption = "Number of Men and Women by Education Category")
+  pivot_wider(names_from = sex, values_from = n)
+
+knitr::kable(
+  sex_edu_tab,
+  caption = "Number of Men and Women by Education Category"
+)
 ```
