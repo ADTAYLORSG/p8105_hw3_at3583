@@ -94,43 +94,43 @@ Summary: Most purchases came from aisles containing fresh produce and dairy. On 
 library(tidyverse)
 library(lubridate)
 library(janitor)
+library(stringr)
 
 # Import Zillow Rent Index (ZORI) dataset
 zori <- read_csv("data/Zip_zori_uc_sfrcondomfr_sm_month_NYC.csv") %>%
   clean_names()
 
-# Import ZIP code / borough crosswalk dataset
+# Import ZIP code / borough crosswalk dataset & clean
 zip_bor <- read_csv("data/Zip Codes.csv") %>%
-  clean_names()
-
-# Clean Zillow dataset
-zori_pivot <- zori %>%
-  rename(zip = region_id) %>% 
-  pivot_longer(
-    cols = 10:ncol(.),
-    names_to = "date",
-    values_to = "rent_index"
-  ) %>%
-  mutate(
-    date = str_remove(date, "^x"),
-    date = ymd(date),
-    year = year(date),
-    month = month(date, label = TRUE, abbr = FALSE)
-  )
-
-# Clean ZIP code dataset
-zip_bor <- zip_bor %>%
+  janitor::clean_names() %>%
   rename(zip = zip_code) %>%
   mutate(
-    borough = case_when(
+    zip = stringr::str_pad(as.character(zip), width = 5, pad = "0"),
+    borough = dplyr::case_when(
       county == "New York" ~ "Manhattan",
       county == "Kings"    ~ "Brooklyn",
       county == "Bronx"    ~ "Bronx",
       county == "Queens"   ~ "Queens",
       county == "Richmond" ~ "Staten Island",
-      TRUE ~ county
+      TRUE ~ NA_character_
     )
   )
+```
+
+```{r pivot_zillow, message=FALSE, warning=FALSE}
+zori_pivot <- zori %>%
+  mutate(zip = str_pad(as.character(region_name), width = 5, pad = "0")) %>%
+  pivot_longer(
+    cols = matches("^x\\d{4}_\\d{2}_\\d{2}$"),  # columns like x2015_01_31
+    names_to = "date_str",
+    values_to = "rent_index"
+  ) %>%
+  mutate(
+    date  = lubridate::ymd(stringr::str_remove(date_str, "^x")),
+    year  = lubridate::year(date),
+    month = lubridate::month(date, label = TRUE, abbr = FALSE)
+  ) %>%
+  select(zip, date, year, month, rent_index)
 ```
 
 ```{r merge_zillow, message=FALSE}
@@ -143,8 +143,50 @@ n_obs <- nrow(zillow_df)
 n_zip <- n_distinct(zillow_df$zip)
 n_neighborhoods <- n_distinct(zillow_df$neighborhood)
 missing_zips <- setdiff(zip_bor$zip, zori_pivot$zip)
+missing_count <- length(missing_zips)
 ```
 
-Summary: The final Zillow dataset contains **`r n_obs`** observations across **`r n_zip`** unique ZIP codes and **`r n_neighborhoods`** neighborhoods in New York City. Several ZIP codes from the borough dataset are not present in the Zillow dataset, including **`r paste(head(missing_zips, 3), collapse = ", ")`**, which may represent areas with limited residential rental activity or incomplete data coverage.ZIP codes with full 116-month observations may indicate stable residential areas that Zillow tracks consistently over time.
+Summary: The final Zillow dataset contains **`r n_obs`** observations across **`r n_zip`** unique ZIP codes and **`r n_neighborhoods`** neighborhoods in New York City. Several ZIP codes, **`r missing_count`**, are missing from the borough crosswalk data in the Zillow dataset, including **`r paste(head(missing_zips, 3), collapse = ", ")`**. This likely represent ZIPs outside of NYC or areas with incomplete data coverage. ZIP codes with full 116-month observations may indicate stable residential areas that Zillow tracks consistently over time.
 
+## Average Rental Price by Borough and Year
 
+```{r borough_year_table, message=FALSE, warning=FALSE}
+library(knitr)
+library(forcats)
+
+#borough–year means (drop missing data)
+borough_year <- zillow_df %>% 
+  filter(!is.na(borough)) %>% 
+  mutate(
+    borough = fct_relevel(borough,
+      "Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"
+    ),
+    year = as.integer(year)
+  ) %>% 
+  group_by(borough, year) %>%
+  summarize(mean_rent = mean(rent_index, na.rm = TRUE), .groups = "drop") %>% 
+  mutate(mean_rent = ifelse(is.na(mean_rent), NA_real_, mean_rent)) %>% 
+  arrange(borough, year)
+
+#rearrange data output as wide table: rows = boroughs, columns = years
+
+year_cols <- as.character(2015:2024)
+
+borough_year_wide <- borough_year %>%
+  mutate(year = as.character(year)) %>%
+  tidyr::pivot_wider(names_from = year, values_from = mean_rent) %>%
+  
+#view borough and year column order
+arrange(factor(borough, levels = c(
+    "Manhattan","Brooklyn","Queens","Bronx","Staten Island"
+  ))) %>%
+  dplyr::select(borough, dplyr::any_of(year_cols))
+
+#generate readable table for GitHub
+kable(
+  borough_year_wide,
+  digits = 0,
+  na = "—",
+  caption = "Average Monthly Rental Price by Borough; Years as Columns"
+)
+```
