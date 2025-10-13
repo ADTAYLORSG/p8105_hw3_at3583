@@ -302,3 +302,24 @@ knitr::kable(
   caption = "Number of Men and Women by Education Category"
 )
 ```
+
+## Distribution by Age
+```{r violin plot, age distribution, message=FALSE, warning=FALSE}
+ggplot(accel_df, aes(x = education, y = age, fill = sex)) +
+  geom_violin(trim = FALSE, alpha = 0.8) +
+  geom_boxplot(width = 0.15, position = position_dodge(width = 0.9), alpha = 0.4) +
+  scale_fill_manual(values = c("Male" = "blue", "Female" = "red")) +
+  labs(
+    title = "Age Distribution by Sex and Education Level",
+    x = "Education Category",
+    y = "Age (years)"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom",
+    legend.title = element_blank()
+  )
+```
+summary: Participants with higher education levels are, on average, are associated with older age, while those with less than a high school education tend to be younger However, the “More than high school” group tends to shows a wider and older age range. Sex proportions are balanced across all education categories.
+
