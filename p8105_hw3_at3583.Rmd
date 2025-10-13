@@ -290,7 +290,7 @@ accel_df <- accel |>
   drop_na(sex, education)
 ```
 
-## Education Summary Table -- Men & Women
+## Summary Table : Education by Sex (Men & Women)
 ```{r sex_edu_table, message=FALSE, warning=FALSE}
 sex_edu_tab <- accel_df %>%
   distinct(seqn, sex, education) %>%
@@ -310,7 +310,7 @@ ggplot(accel_df, aes(x = education, y = age, fill = sex)) +
   geom_boxplot(width = 0.15, position = position_dodge(width = 0.9), alpha = 0.4) +
   scale_fill_manual(values = c("Male" = "purple", "Female" = "red")) +
   labs(
-    title = "Age Distribution by Sex and Education Level",
+    title = "Age Distribution, by Education and Sex",
     x = "Education Category",
     y = "Age (years)"
   ) +
@@ -322,4 +322,34 @@ ggplot(accel_df, aes(x = education, y = age, fill = sex)) +
   )
 ```
 summary: Participants with higher education levels are, on average, are associated with older age, while those with less than a high school education tend to be younger However, the “More than high school” group tends to shows a wider and older age range. Sex proportions are balanced across all education categories.
+
+# Total Activity per participant
+```{r total activity, message=FALSE, warning=FALSE}
+# summary of total activity per participant
+activity_summary <- accel_df %>%
+  group_by(seqn, sex, age, education) %>%
+  summarize(total_activity = sum(mims, na.rm = TRUE), .groups = "drop")
+
+head(activity_summary)
+```
+
+# Scatter + Smooth Trend Plot: Age vs Total MIMs
+```{r activity_age_plot, message=FALSE, warning=FALSE}
+ggplot(activity_summary, aes(x = age, y = total_activity, color = sex)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "loess", se = FALSE, linewidth = 1.2) +
+  scale_color_manual(values = c("Male" = "darkgrey", "Female" = "yellow")) +
+  facet_wrap(~education) +
+  labs(
+    title = "Total Daily Activity vs Age, by Education and Sex",
+    x = "Age (years)",
+    y = "Total MIMS (Daily Activity)"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom",
+    legend.title = element_blank()
+  )
+```
 
