@@ -353,3 +353,4 @@ ggplot(activity_summary, aes(x = age, y = total_activity, color = sex)) +
   )
 ```
 
+summary: Higher activity is positively correlate with those with more than high school education (`r round(mean(activity_summary$total_activity[activity_summary$education == "More than high school"], na.rm = TRUE))` MIMS) and lowest for those with less than high school education (`r round(mean(activity_summary$total_activity[activity_summary$education == "Less than high school"], na.rm = TRUE))` MIMS). Overall activity tends to decline with age (`r round(cor(activity_summary$age, activity_summary$total_activity, use = "complete.obs"), 2)`, with women slightly more active than mean at younger ages.
