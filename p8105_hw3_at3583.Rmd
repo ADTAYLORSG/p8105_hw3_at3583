@@ -354,3 +354,32 @@ ggplot(activity_summary, aes(x = age, y = total_activity, color = sex)) +
 ```
 
 summary: Higher activity is positively correlate with those with more than high school education (`r round(mean(activity_summary$total_activity[activity_summary$education == "More than high school"], na.rm = TRUE))` MIMS) and lowest for those with less than high school education (`r round(mean(activity_summary$total_activity[activity_summary$education == "Less than high school"], na.rm = TRUE))` MIMS). Overall activity tends to decline with age (`r round(cor(activity_summary$age, activity_summary$total_activity, use = "complete.obs"), 2)`, with women slightly more active than mean at younger ages.
+
+### Average MIMS across participants: Minutes, Sex, and Education
+```{r daily timecourse, message=FALSE, warning=FALSE}
+# average activity at each minute for sex/education group
+timecourse_df <- accel_df %>%
+  group_by(minute, sex, education) %>%
+  summarize(mean_mims = mean(mims, na.rm = TRUE), .groups = "drop")
+```
+### 3-panel line plot -- Per Education Level 
+```{r}
+ggplot(timecourse_df, aes(x = minute, y = mean_mims, color = sex)) +
+  geom_line(linewidth = 1) +
+  geom_smooth(se = FALSE, linewidth = 1, alpha = 0.3) +
+  scale_color_manual(values = c("Male" = "purple", "Female" = "darkorange")) +
+  facet_wrap(~education, ncol = 1) +
+  labs(
+    title = "Average 24-Hour Activity by Education and Sex",
+    x = "Minute of Day (0 = Midnight)",
+    y = "Average MIMS",
+    color = "Sex"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom"
+  )
+```
+Summary: Average activity peaks in the morning (≈ `r which.max(colMeans(matrix(timecourse_df$mean_mims, nrow = 1440, byrow = FALSE))) / 60` hours) and again in the early evening.  
+Across education levels, females show slightly higher mean MIMS during peak periods, with overall activity greatest among those with more than high school education.
