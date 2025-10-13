@@ -308,7 +308,7 @@ knitr::kable(
 ggplot(accel_df, aes(x = education, y = age, fill = sex)) +
   geom_violin(trim = FALSE, alpha = 0.8) +
   geom_boxplot(width = 0.15, position = position_dodge(width = 0.9), alpha = 0.4) +
-  scale_fill_manual(values = c("Male" = "blue", "Female" = "red")) +
+  scale_fill_manual(values = c("Male" = "purple", "Female" = "red")) +
   labs(
     title = "Age Distribution by Sex and Education Level",
     x = "Education Category",
